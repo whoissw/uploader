@@ -1,5 +1,4 @@
 const multer = require("multer");
-const { CONFIG } = require("../config/constants");
 
 const upload = multer({
     storage: multer.memoryStorage(),
