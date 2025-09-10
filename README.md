@@ -62,11 +62,11 @@ uploader/
 
 ## 🌐 API Endpoints
 
-### Upload de Imagem
+### Upload de Imagem (Arquivo)
 
 **POST** `/upload`
 
-Faz o upload de uma imagem e retorna informações sobre o arquivo salvo.
+Faz o upload de uma imagem através de arquivo e retorna informações sobre o arquivo salvo.
 
 **Parâmetros:**
 
@@ -79,7 +79,30 @@ Faz o upload de uma imagem e retorna informações sobre o arquivo salvo.
 -   Body: Form-data
 -   Campo: `image` (tipo: File)
 
-**Resposta de Sucesso (200):**
+### Upload de Imagem (URL)
+
+**POST** `/upload-url`
+
+Faz o upload de uma imagem através de URL e retorna informações sobre o arquivo salvo.
+
+**Parâmetros:**
+
+-   `url` (string): URL da imagem (deve terminar com .jpg, .jpeg, .png ou .gif)
+
+**Exemplo de uso com Bruno/Postman:**
+
+-   Método: POST
+-   URL: `http://localhost:3000/upload-url`
+-   Body: JSON
+-   Exemplo:
+
+```json
+{
+    "url": "https://example.com/imagem.jpg"
+}
+```
+
+**Resposta de Sucesso (200) - Upload por Arquivo:**
 
 ```json
 {
@@ -96,12 +119,44 @@ Faz o upload de uma imagem e retorna informações sobre o arquivo salvo.
 }
 ```
 
-**Resposta de Erro (400):**
+**Resposta de Sucesso (200) - Upload por URL:**
+
+```json
+{
+    "success": true,
+    "message": "Imagem salva com sucesso",
+    "data": {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "filename": "550e8400-e29b-41d4-a716-446655440000.jpg",
+        "format": "jpg",
+        "size": 245760,
+        "mimetype": "image/jpeg",
+        "originalUrl": "https://example.com/imagem.jpg",
+        "uploadedAt": "2024-01-15T10:30:00.000Z"
+    }
+}
+```
+
+**Respostas de Erro (400):**
 
 ```json
 {
     "success": false,
     "error": "Nenhuma imagem foi enviada"
+}
+```
+
+```json
+{
+    "success": false,
+    "error": "URL da imagem é obrigatória"
+}
+```
+
+```json
+{
+    "success": false,
+    "error": "URL deve apontar para uma imagem válida (JPG, PNG ou GIF)"
 }
 ```
 
@@ -183,6 +238,34 @@ O sistema registra automaticamente:
 -   Informações de requisição (URL, método, timestamp)
 -   Erros de stream de arquivo
 -   Status de inicialização do servidor
+
+## 🧪 Testando com Bruno
+
+### 1. Upload de Imagem por Arquivo:
+
+-   Método: POST
+-   URL: `http://localhost:3000/upload`
+-   Body: Multipart Form
+-   Campo: `image` (selecione um arquivo de imagem)
+
+### 2. Upload de Imagem por URL:
+
+-   Método: POST
+-   URL: `http://localhost:3000/upload-url`
+-   Body: JSON
+-   Conteúdo:
+
+```json
+{
+    "url": "https://picsum.photos/800/600.jpg"
+}
+```
+
+### 3. Visualizar Imagem:
+
+-   Método: GET
+-   URL: `http://localhost:3000/image/[filename]`
+-   Use o filename retornado no upload
 
 ## 🔧 Desenvolvimento
 

@@ -7,6 +7,9 @@ const {
     fileExists,
     getFilePath,
     getContentType,
+    isValidImageUrl,
+    downloadImageFromUrl,
+    validateAndNormalizeUrl,
 } = require("../utils/fileUtils");
 
 /**
@@ -115,7 +118,89 @@ function serveImage(req, res, next) {
     }
 }
 
+/**
+ * Handles image upload from URL
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next function
+ */
+async function uploadImageFromUrl(req, res, next) {
+    try {
+        // Check if body exists
+        if (!req.body) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                error: "Corpo da requisição não encontrado. Certifique-se de enviar JSON com Content-Type: application/json",
+            });
+        }
+
+        const { url } = req.body;
+
+        // Validate URL presence
+        if (!url) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                error: ERROR_MESSAGES.NO_URL_PROVIDED,
+            });
+        }
+
+        // Validate and normalize URL
+        let normalizedUrl;
+        try {
+            normalizedUrl = validateAndNormalizeUrl(url);
+        } catch (error) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                error: error.message,
+            });
+        }
+
+        // Check if URL has valid image extension
+        if (!isValidImageUrl(normalizedUrl)) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                error: ERROR_MESSAGES.INVALID_IMAGE_URL,
+            });
+        }
+
+        // Download image from URL
+        let imageData;
+        try {
+            imageData = await downloadImageFromUrl(normalizedUrl);
+        } catch (error) {
+            return res.status(HTTP_STATUS.BAD_REQUEST).json({
+                success: false,
+                error: error.message,
+            });
+        }
+
+        // Generate unique filename
+        const { id, filename, format } = generateUniqueFilename(imageData.mimetype);
+
+        // Save file
+        await saveFile(filename, imageData.buffer);
+
+        res.status(HTTP_STATUS.OK).json({
+            success: true,
+            message: SUCCESS_MESSAGES.IMAGE_SAVED,
+            data: {
+                id,
+                filename,
+                format,
+                size: imageData.size,
+                mimetype: imageData.mimetype,
+                originalUrl: normalizedUrl,
+                uploadedAt: new Date().toISOString(),
+            },
+        });
+    } catch (error) {
+        console.log("Unexpected error in uploadImageFromUrl:", error);
+        next(error);
+    }
+}
+
 module.exports = {
     uploadImage,
+    uploadImageFromUrl,
     serveImage,
 };

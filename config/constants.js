@@ -23,6 +23,10 @@ const ERROR_MESSAGES = {
     UNSUPPORTED_FORMAT: "Formato de arquivo não suportado",
     SAVE_ERROR: "Erro ao salvar arquivo",
     LOAD_ERROR: "Erro ao carregar imagem",
+    NO_URL_PROVIDED: "URL da imagem é obrigatória",
+    INVALID_URL: "URL inválida",
+    INVALID_IMAGE_URL: "URL deve apontar para uma imagem válida (JPG, PNG ou GIF)",
+    DOWNLOAD_ERROR: "Erro ao baixar imagem da URL",
 };
 
 const SUCCESS_MESSAGES = {

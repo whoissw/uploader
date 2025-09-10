@@ -1,3 +1,4 @@
+const multer = require("multer");
 const { HTTP_STATUS } = require("../config/constants");
 
 /**

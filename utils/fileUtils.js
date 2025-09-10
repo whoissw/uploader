@@ -5,6 +5,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const axios = require("axios");
 const { ALLOWED_MIME_TYPES, CONFIG } = require("../config/constants");
 
 /**
@@ -109,6 +110,109 @@ function getContentType(filename) {
     return null;
 }
 
+/**
+ * Validates if URL has valid image extension
+ * @param {string} url - URL to validate
+ * @returns {boolean} True if URL has valid image extension
+ */
+function isValidImageUrl(url) {
+    try {
+        const urlObj = new URL(url);
+        const pathname = urlObj.pathname.toLowerCase();
+        const validExtensions = [".jpg", ".jpeg", ".png", ".gif"];
+        return validExtensions.some((ext) => pathname.endsWith(ext));
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Downloads image from URL
+ * @param {string} url - Image URL
+ * @returns {Promise<{buffer: Buffer, mimetype: string, size: number}>}
+ */
+async function downloadImageFromUrl(url) {
+    try {
+        const response = await axios({
+            method: "GET",
+            url: url,
+            responseType: "arraybuffer",
+            timeout: 30000,
+            maxContentLength: 50 * 1024 * 1024, // 50MB limit
+            headers: {
+                "User-Agent": "Image-Upload-Service/1.0",
+            },
+        });
+
+        const buffer = Buffer.from(response.data);
+        const contentType = response.headers["content-type"] || "";
+
+        let validContentType = contentType;
+
+        if (!isValidFileType(contentType)) {
+            const urlObj = new URL(url);
+            const pathname = urlObj.pathname.toLowerCase();
+
+            if (pathname.endsWith(".jpg") || pathname.endsWith(".jpeg")) {
+                validContentType = "image/jpeg";
+            } else if (pathname.endsWith(".png")) {
+                validContentType = "image/png";
+            } else if (pathname.endsWith(".gif")) {
+                validContentType = "image/gif";
+            } else {
+                throw new Error(`Tipo de conteúdo inválido: ${contentType}. URL deve retornar uma imagem válida.`);
+            }
+        }
+
+        return {
+            buffer,
+            mimetype: validContentType,
+            size: buffer.length,
+        };
+    } catch (error) {
+        if (error.code === "ECONNABORTED") {
+            throw new Error("Timeout ao baixar imagem da URL");
+        }
+        if (error.response?.status === 404) {
+            throw new Error("Imagem não encontrada na URL");
+        }
+        if (error.response?.status >= 400) {
+            throw new Error("Erro ao acessar a URL da imagem");
+        }
+        throw new Error(`Erro ao baixar imagem: ${error.message}`);
+    }
+}
+
+/**
+ * Validates and normalizes URL
+ * @param {string} url - URL to validate
+ * @returns {string} Normalized URL
+ * @throws {Error} If URL is invalid
+ */
+function validateAndNormalizeUrl(url) {
+    if (!url || typeof url !== "string") {
+        throw new Error("URL é obrigatória");
+    }
+
+    // Add protocol if missing
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = "https://" + url;
+    }
+
+    try {
+        const urlObj = new URL(url);
+
+        // Only allow http and https
+        if (!["http:", "https:"].includes(urlObj.protocol)) {
+            throw new Error("Apenas URLs HTTP e HTTPS são permitidas");
+        }
+
+        return urlObj.toString();
+    } catch {
+        throw new Error("URL inválida");
+    }
+}
+
 module.exports = {
     generateUniqueFilename,
     isValidFileType,
@@ -117,4 +221,7 @@ module.exports = {
     fileExists,
     getFilePath,
     getContentType,
+    isValidImageUrl,
+    downloadImageFromUrl,
+    validateAndNormalizeUrl,
 };
